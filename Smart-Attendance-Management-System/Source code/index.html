@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Attendance Management System | VVITU</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">SA</div>
+      <div>
+        <h1>Smart Attendance Management System</h1>
+        <p class="subtitle">VVITU • Dept. of CSE &amp; CSE(AI) • Period-Wise Academic Portal</p>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <label class="role-label" for="roleSelect">Active Role:</label>
+      <select id="roleSelect" aria-label="Select user role">
+        <option value="faculty">Faculty (Mr. T. Kameshwarao)</option>
+        <option value="student">Student (A Sidhardha Kumar)</option>
+        <option value="admin">Administrator</option>
+      </select>
+      <button id="resetDemoBtn" class="btn btn-ghost" type="button">Reset Demo Data</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- FACULTY VIEW -->
+    <section id="facultyView" class="role-view">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Today's Allotted Periods</span>
+          <strong class="kpi-value" id="facPeriodsCount">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Sessions Submitted</span>
+          <strong class="kpi-value" id="facSubmittedCount">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Pending Leave Requests</span>
+          <strong class="kpi-value" id="facPendingLeaves">0</strong>
+        </div>
+        <div class="kpi-card alert-card">
+          <span class="kpi-label">Shortage Defaulters (&lt; <span class="thresholdText">75</span>%)</span>
+          <strong class="kpi-value" id="facDefaulterCount">0</strong>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-header">
+            <h2>1. Mark Period-Wise Attendance</h2>
+            <span class="badge badge-info">Correction Window: Open</span>
+          </div>
+          <div class="form-row">
+            <div>
+              <label for="sessionDate">Date</label>
+              <input type="date" id="sessionDate" />
+            </div>
+            <div>
+              <label for="sessionSelect">Allotted Period &amp; Subject</label>
+              <select id="sessionSelect"></select>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <button id="markAllPresentBtn" class="btn btn-secondary" type="button">Mark All Present</button>
+            <button id="submitSessionBtn" class="btn btn-primary" type="button">Submit Session</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Regd. No</th>
+                  <th>Student Name</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="markingTableBody"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h2>2. Leave &amp; On-Duty Approvals</h2>
+          </div>
+          <div id="facultyLeaveList" class="stack-list"></div>
+        </article>
+      </div>
+
+      <article class="card">
+        <div class="card-header">
+          <h2>3. Subject-Wise Reports &amp; Defaulter List</h2>
+          <div class="filter-row">
+            <input type="text" id="reportSearch" placeholder="Search by student or regd. no..." />
+            <select id="reportSubjectFilter">
+              <option value="ALL">All Subjects</option>
+            </select>
+            <button id="exportCsvBtn" class="btn btn-secondary" type="button">Export CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Regd. No</th>
+                <th>Student Name</th>
+                <th>Subject</th>
+                <th>Conducted</th>
+                <th>Attended</th>
+                <th>Percentage</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="facultyReportBody"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- STUDENT VIEW -->
+    <section id="studentView" class="role-view hidden">
+      <div class="card student-banner">
+        <div>
+          <label for="studentSwitcher">Viewing Student Profile:</label>
+          <select id="studentSwitcher"></select>
+        </div>
+        <div class="overall-box">
+          <span>Overall Attendance</span>
+          <strong id="studentOverallPct">0%</strong>
+          <span id="studentOverallBadge" class="badge">Normal</span>
+        </div>
+      </div>
+
+      <div id="studentAlertBox" class="alert-banner hidden"></div>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-header">
+            <h2>Subject-Wise Attendance Summary</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Subject</th>
+                  <th>Conducted</th>
+                  <th>Attended</th>
+                  <th>Percentage</th>
+                  <th>Alert Status</th>
+                </tr>
+              </thead>
+              <tbody id="studentSubjectBody"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h2>Apply for Leave / On-Duty</h2>
+          </div>
+          <form id="leaveForm" class="stack-form">
+            <div class="form-row">
+              <div>
+                <label for="leaveType">Request Type</label>
+                <select id="leaveType" required>
+                  <option value="On-Duty">On-Duty (OD)</option>
+                  <option value="Medical Leave">Medical Leave</option>
+                  <option value="Personal Leave">Personal Leave</option>
+                </select>
+              </div>
+              <div>
+                <label for="leaveSubject">Subject</label>
+                <select id="leaveSubject" required></select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div>
+                <label for="leaveDate">Date</label>
+                <input type="date" id="leaveDate" required />
+              </div>
+              <div>
+                <label for="leaveProof">Supporting Proof Ref</label>
+                <input type="text" id="leaveProof" placeholder="e.g., OD_Letter_102.pdf" required />
+              </div>
+            </div>
+            <div>
+              <label for="leaveReason">Reason</label>
+              <textarea id="leaveReason" rows="2" placeholder="Briefly describe the reason..." required></textarea>
+            </div>
+            <button class="btn btn-primary" type="submit">Submit Request</button>
+          </form>
+
+          <h3 class="subhead">My Requests</h3>
+          <div id="studentLeaveList" class="stack-list"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ADMIN VIEW -->
+    <section id="adminView" class="role-view hidden">
+      <div class="grid-2">
+        <article class="card">
+          <div class="card-header">
+            <h2>Attendance Threshold &amp; System Settings</h2>
+          </div>
+          <form id="thresholdForm" class="stack-form">
+            <label for="thresholdInput">Minimum Required Attendance (%)</label>
+            <div class="inline-group">
+              <input type="number" id="thresholdInput" min="50" max="95" value="75" required />
+              <button class="btn btn-primary" type="submit">Update Threshold</button>
+            </div>
+            <p class="muted">Students below this threshold are flagged as Shortage; within +5% are flagged Near-Limit.</p>
+          </form>
+
+          <h3 class="subhead">Add New Subject &amp; Timetable Slot</h3>
+          <form id="subjectForm" class="stack-form">
+            <div class="form-row">
+              <div>
+                <label for="newSubjectCode">Subject Code</label>
+                <input type="text" id="newSubjectCode" placeholder="e.g., CS205" required />
+              </div>
+              <div>
+                <label for="newSubjectName">Subject Name</label>
+                <input type="text" id="newSubjectName" placeholder="e.g., Operating Systems" required />
+              </div>
+            </div>
+            <div class="form-row">
+              <div>
+                <label for="newPeriodNo">Period No</label>
+                <input type="number" id="newPeriodNo" min="1" max="8" value="4" required />
+              </div>
+              <div>
+                <label for="newFacultyName">Allotted Faculty</label>
+                <input type="text" id="newFacultyName" value="Mr. T. Kameshwarao" required />
+              </div>
+            </div>
+            <button class="btn btn-secondary" type="submit">Add Subject to Timetable</button>
+          </form>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <h2>Submitted Sessions &amp; Audit Log</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Period</th>
+                  <th>Subject</th>
+                  <th>Marked By</th>
+                  <th>Present / Total</th>
+                </tr>
+              </thead>
+              <tbody id="adminSessionBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Smart Attendance Management System • II B.Tech I Sem CSE(AIML) • Team: 2025DAMBT10025, 10030, 10034, 10037, 10044</span>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
